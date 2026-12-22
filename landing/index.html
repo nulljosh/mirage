@@ -116,15 +116,17 @@
   const codeOf = e => CODES[e.key] || (e.key.length === 1 ? e.key.toLowerCase().charCodeAt(0) : 0);
   const WALK = [97, 100, 261, 262];   // A, D, Left, Right
   const held = new Set();   // keys down now, in the order they were pressed
+  let last = 0;             // when a key last came in, so a quick tap never counts twice
   box.addEventListener("keydown", e => {
+    if (e.metaKey) held.clear();   // a Mac sends no keyup for a key let go while Cmd is down
     const k = codeOf(e);
     if (!k || e.metaKey || e.ctrlKey) return;
-    e.preventDefault(); held.delete(k); held.add(k); press(k);
+    e.preventDefault(); held.delete(k); held.add(k); last = performance.now(); press(k);
   });
   box.addEventListener("keyup", e => held.delete(codeOf(e)));
   box.addEventListener("blur", () => held.clear());
   // the browser repeats only the last key held, so pressing jump would stop a held walk: top the walk up here
-  setInterval(() => { const walk = [...held].filter(k => WALK.includes(k)).pop(); if (walk) press(walk); }, 80);
+  setInterval(() => { const walk = [...held].filter(k => WALK.includes(k)).pop(); if (walk && performance.now() - last > 150) press(walk); }, 80);
   box.addEventListener("pointerdown", () => box.focus());
   // the touch pad: a held button repeats like a held key
   document.querySelectorAll(".pad button").forEach(b => {
