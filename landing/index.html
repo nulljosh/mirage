@@ -116,17 +116,18 @@
   const codeOf = e => CODES[e.key] || (e.key.length === 1 ? e.key.toLowerCase().charCodeAt(0) : 0);
   const WALK = [97, 100, 261, 262];   // A, D, Left, Right
   const held = new Set();   // keys down now, in the order they were pressed
-  let last = 0;             // when a key last came in, so a quick tap never counts twice
+  let last = 0;             // when a key was first pressed, so a quick tap never counts twice
+  let rep = 0;              // the key the browser is auto-repeating right now, if any
   box.addEventListener("keydown", e => {
     if (e.metaKey) held.clear();   // a Mac sends no keyup for a key let go while Cmd is down
     const k = codeOf(e);
     if (!k || e.metaKey || e.ctrlKey) return;
-    e.preventDefault(); held.delete(k); held.add(k); last = performance.now(); press(k);
+    e.preventDefault(); held.delete(k); held.add(k); if (!e.repeat) last = performance.now(); rep = e.repeat ? k : 0; press(k);
   });
-  box.addEventListener("keyup", e => held.delete(codeOf(e)));
-  box.addEventListener("blur", () => held.clear());
-  // the browser repeats only the last key held, so pressing jump would stop a held walk: top the walk up here
-  setInterval(() => { const walk = [...held].filter(k => WALK.includes(k)).pop(); if (walk && performance.now() - last > 150) press(walk); }, 80);
+  box.addEventListener("keyup", e => { held.delete(codeOf(e)); rep = 0; });
+  box.addEventListener("blur", () => { held.clear(); rep = 0; });
+  // the browser repeats only the last key held, so pressing jump would stop a held walk: top the walk up here, unless the browser is already repeating it
+  setInterval(() => { const walk = [...held].filter(k => WALK.includes(k)).pop(); if (walk && walk !== rep && performance.now() - last > 150) press(walk); }, 80);
   box.addEventListener("pointerdown", () => box.focus());
   // the touch pad: a held button repeats like a held key
   document.querySelectorAll(".pad button").forEach(b => {
