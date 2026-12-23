@@ -120,6 +120,7 @@
   let rep = 0;              // the key the browser is auto-repeating right now, if any
   box.addEventListener("keydown", e => {
     if (e.metaKey) held.clear();   // a Mac sends no keyup for a key let go while Cmd is down
+    if (!e.repeat) rep = 0;        // a new key went down (even Shift, which is not mapped): the browser stops repeating the old one
     const k = codeOf(e);
     if (!k || e.metaKey || e.ctrlKey) return;
     e.preventDefault(); held.delete(k); held.add(k); if (!e.repeat) last = performance.now(); rep = e.repeat ? k : 0; press(k);
